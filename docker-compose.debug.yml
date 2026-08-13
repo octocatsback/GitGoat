@@ -1,0 +1,15 @@
+services:
+  gitgoat:
+    image: gitgoat:local
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    environment:
+      github_token: ${github_token:?github_token must be set in the host environment}
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: "no"
+    command: ["sh", "-c", "pip install debugpy -t /tmp && python /tmp/debugpy --wait-for-client test.py"]

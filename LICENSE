@@ -1,0 +1,31 @@
+PROPRIETARY LICENSE — ALL RIGHTS RESERVED
+
+Copyright (c) 2026 Gareth Lee Douglas Kirman
+
+This repository, including all modifications, additions, configuration,
+documentation, and the compilation and arrangement of its contents (the
+"Work"), is the proprietary property of Gareth Lee Douglas Kirman.
+
+NO REUSE PERMITTED. No permission is granted to any person or entity to
+use, copy, modify, merge, publish, distribute, sublicense, sell, train
+machine-learning models on, or otherwise exploit the Work, in whole or in
+part, in source or binary form, without the prior express written consent
+of the copyright holder.
+
+Unauthorized use of the Work, including use of any data, branding, or
+content from this repository in any secondary account or derivative
+project, is prohibited.
+
+THIRD-PARTY COMPONENTS. Portions of this Work are derived from GitGoat,
+Copyright (c) 2021 Arnica, and are used under the MIT License. The original
+MIT copyright and permission notice is preserved in THIRD_PARTY_NOTICES.md
+as required by that license. The MIT License continues to apply solely to
+those original portions; it does not extend any rights to the modifications,
+additions, or compilation that constitute this Work.
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN
+THE WORK.

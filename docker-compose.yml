@@ -1,0 +1,15 @@
+services:
+  gitgoat:
+    image: gitgoat:local
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    environment:
+      # Fails fast if the token is missing; never hardcode it here.
+      github_token: ${github_token:?github_token must be set in the host environment}
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: "no"
