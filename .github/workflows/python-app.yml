@@ -34,6 +34,9 @@ jobs:
         python -m unittest discover -s tests -v
     - 
       name: Test access with current PAT
+      # test.py checks org repo access; without an organization context it
+      # falls back to the config.yaml org names, which this token cannot see.
+      if: github.event.organization.login != ''
       run: |
         export github_token=${{ secrets.GITHUB_TOKEN }} 
         echo "Org Name: $ORG_NAME"
