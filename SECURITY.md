@@ -1,5 +1,8 @@
 # Security Policy
 
+Copyright (c) 2026 Gareth Lee Douglas Kirman. All rights reserved. This is a
+private, proprietary build; no reuse is permitted (see LICENSE).
+
 ## Supported Versions
 
 Only the `main` branch is supported. There are no versioned releases with
