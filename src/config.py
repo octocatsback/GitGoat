@@ -1,5 +1,4 @@
-import os, logging, base64, logging, yaml, urllib3
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+import os, logging, base64, logging, yaml
 
 class Config:
 
