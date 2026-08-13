@@ -2,6 +2,11 @@ import logging, requests, time
 from src.config import Config
 from datetime import datetime
 
+# Authorization header values that failed authentication (expired, revoked, or
+# invalid tokens). Shared across all handlers so a bad token is locked out of
+# any reuse for the remainder of the process.
+_locked_out_tokens = set()
+
 class ConnectionHandler:
     
     def __init__(self, pat = None, config_file = None):
@@ -22,6 +27,22 @@ class ConnectionHandler:
     def _is_auth_token_failure(self, resp):
         return resp.status_code == 401
 
+    def _is_locked_out(self, headers):
+        auth = headers.get('Authorization')
+        return auth is not None and auth in _locked_out_tokens
+
+    def _lock_out(self, headers):
+        auth = headers.get('Authorization')
+        if auth is not None:
+            _locked_out_tokens.add(auth)
+
+    def _refuse_locked_out(self, method, endpoint):
+        logging.error(
+            f'Refusing {method} {endpoint}: this token previously failed '
+            f'authentication and is locked out from reuse.'
+        )
+        return {}
+
     def _log_auth_token_failure(self, method, endpoint, resp):
         body = (resp.text or '').lower()
         if 'expir' in body:
@@ -35,13 +56,16 @@ class ConnectionHandler:
             f'The GitHub token appears to be {reason}. Message: {resp.text}'
         )
 
-    def _should_retry(self, resp, method, endpoint):
+    def _should_retry(self, resp, method, endpoint, headers=None):
         if self._is_auth_token_failure(resp):
             self._log_auth_token_failure(method, endpoint, resp)
+            self._lock_out(headers if headers is not None else self.headers)
             return False
         return True
 
     async def get(self, endpoint):
+        if self._is_locked_out(self.headers):
+            return self._refuse_locked_out('GET', endpoint)
         resp = requests.get(self.base_url + endpoint, headers=self.headers)
         if resp.status_code != 200:
             logging.warning(f'The response code for the GET endpoint {endpoint} is {resp.status_code}. Message: {resp.text}')
@@ -54,6 +78,9 @@ class ConnectionHandler:
             return {}
     
     async def delete(self, endpoint):
+        if self._is_locked_out(self.headers):
+            self._refuse_locked_out('DELETE', endpoint)
+            return
         resp = requests.delete(self.base_url + endpoint, headers=self.headers)
         if resp.status_code != 204:
             logging.debug(f'The response code for the DELETE endpoint {endpoint} is {resp.status_code}. Message: {resp.text}')
@@ -62,6 +89,8 @@ class ConnectionHandler:
                 requests.delete(self.base_url + endpoint, headers=self.headers)
     
     async def post(self, endpoint, json_data):
+        if self._is_locked_out(self.headers):
+            return self._refuse_locked_out('POST', endpoint)
         resp = requests.post(self.base_url + endpoint, headers=self.headers, json=json_data)
         if resp.status_code not in [200, 201, 202]:
             logging.warning(f'The response code for the POST endpoint {endpoint} is {resp.status_code}. Message: {resp.text}')
@@ -75,11 +104,13 @@ class ConnectionHandler:
     
     async def post_graphql(self, query, variables, token):
         headers = self._request_headers(token)
+        if self._is_locked_out(headers):
+            return self._refuse_locked_out('POST', '/graphql')
         payload = {"query": query, "variables": variables}
         resp = requests.post(self.base_url + '/graphql', headers=headers, json=payload)
         if resp.status_code not in [200, 201, 202]:
             logging.warning(f'The response code for the graphql query with the variables {variables} is {resp.status_code}. Message: {resp.text}')
-            if self._should_retry(resp, 'POST', '/graphql'):
+            if self._should_retry(resp, 'POST', '/graphql', headers=headers):
                 await self.__validate_rate_limit(resp)
                 resp = requests.post(self.base_url + '/graphql', headers=headers, json=payload)
         try:
@@ -88,6 +119,8 @@ class ConnectionHandler:
             return {}
     
     async def put(self, endpoint, json_data):
+        if self._is_locked_out(self.headers):
+            return self._refuse_locked_out('PUT', endpoint)
         resp = requests.put(self.base_url + endpoint, headers=self.headers, json=json_data)
         if resp.status_code not in [200, 201, 204]:
             logging.warning(f'The response code for the PUT endpoint {endpoint} is {resp.status_code}. Message: {resp.text}')
@@ -100,6 +133,8 @@ class ConnectionHandler:
             return {}
     
     async def patch(self, endpoint, json_data):
+        if self._is_locked_out(self.headers):
+            return self._refuse_locked_out('PATCH', endpoint)
         resp = requests.patch(self.base_url + endpoint, headers=self.headers, json=json_data)
         if resp.status_code not in [200]:
             logging.warning(f'The response code for the PATCH endpoint {endpoint} is {resp.status_code}. Message: {resp.text}')

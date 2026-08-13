@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 
 from src.config import Config
 from src.connection import ConnectionHandler
+import src.connection as connection_module
 
 
 def _run(coro):
@@ -34,6 +35,8 @@ class ConnectionHandlerAuthTests(unittest.TestCase):
         # Plain function reference: staticmethod objects are not callable on Python < 3.10.
         self.ConfigMock.generate_auth_header = Config.generate_auth_header
         self.addCleanup(self.config_patcher.stop)
+        connection_module._locked_out_tokens.clear()
+        self.addCleanup(connection_module._locked_out_tokens.clear)
 
     def test_instance_pat_does_not_mutate_shared_config_headers(self):
         handler = ConnectionHandler(pat='member-token')
@@ -94,6 +97,59 @@ class ConnectionHandlerAuthTests(unittest.TestCase):
 
         self.assertEqual(post.call_count, 1)
         rate_limit.assert_not_called()
+
+    def test_failed_token_is_locked_out_from_reuse(self):
+        handler = ConnectionHandler()
+        expired = _response(
+            401,
+            json_body={'message': 'Token expired'},
+            text='{"message":"Token expired"}',
+        )
+
+        with patch('src.connection.requests.get', return_value=expired) as get:
+            _run(handler.get('/user'))
+            with self.assertLogs(level=logging.ERROR) as logs:
+                result = _run(handler.get('/user/repos'))
+
+        # Only the first request reaches the API; the reuse is refused locally.
+        self.assertEqual(get.call_count, 1)
+        self.assertEqual(result, {})
+        self.assertTrue(any('locked out' in message for message in logs.output))
+
+    def test_lockout_applies_across_handlers_and_methods(self):
+        first = ConnectionHandler()
+        expired = _response(401, text='{"message":"Token expired"}')
+
+        with patch('src.connection.requests.get', return_value=expired):
+            _run(first.get('/user'))
+
+        second = ConnectionHandler()
+        with patch('src.connection.requests.post') as post, \
+             patch('src.connection.requests.put') as put:
+            _run(second.post('/repos', {'name': 'x'}))
+            _run(second.put('/repos/x', {'private': True}))
+
+        post.assert_not_called()
+        put.assert_not_called()
+
+    def test_graphql_lockout_does_not_affect_org_pat(self):
+        handler = ConnectionHandler()
+        expired = _response(401, text='{"message":"Token expired"}')
+        ok = _response(200, json_body={'ok': True})
+
+        with patch('src.connection.requests.post', return_value=expired):
+            _run(handler.post_graphql('query Q { viewer { login } }', {}, 'member-token'))
+
+        with patch('src.connection.requests.post', return_value=ok) as post_rest, \
+             patch('src.connection.requests.get', return_value=ok) as get_rest:
+            # The expired member token is refused before any HTTP call.
+            _run(handler.post_graphql('query Q { viewer { login } }', {}, 'member-token'))
+            post_rest.assert_not_called()
+            # The org PAT is unaffected and still works.
+            result = _run(handler.get('/user'))
+
+        self.assertEqual(get_rest.call_count, 1)
+        self.assertEqual(result, {'ok': True})
 
     def test_secondary_throttling_sleeps_retry_after_seconds(self):
         handler = ConnectionHandler()
