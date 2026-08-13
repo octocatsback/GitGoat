@@ -34,3 +34,8 @@ CNAME
 SECURITY.md
 local_repos/
 public_repos/
+.cursor/
+.devcontainer/
+AGENTS.md
+CLAUDE.md
+GEMINI.md

@@ -1,0 +1,57 @@
+# Publishes main to mirrors on other coding platforms.
+#
+# Each mirror is configured with a repository Actions secret containing a
+# full push URL with an embedded access token, for example:
+#   GITLAB_MIRROR_URL        https://oauth2:<token>@gitlab.com/<user>/<repo>.git
+#   BITBUCKET_MIRROR_URL     https://x-token-auth:<token>@bitbucket.org/<user>/<repo>.git
+#   CODEBERG_MIRROR_URL      https://<user>:<token>@codeberg.org/<user>/<repo>.git
+#   AZURE_DEVOPS_MIRROR_URL  https://<user>:<token>@dev.azure.com/<org>/<project>/_git/<repo>
+# Mirrors without a configured secret are skipped.
+name: Mirror to other coding platforms
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    env:
+      GITLAB_MIRROR_URL: ${{ secrets.GITLAB_MIRROR_URL }}
+      BITBUCKET_MIRROR_URL: ${{ secrets.BITBUCKET_MIRROR_URL }}
+      CODEBERG_MIRROR_URL: ${{ secrets.CODEBERG_MIRROR_URL }}
+      AZURE_DEVOPS_MIRROR_URL: ${{ secrets.AZURE_DEVOPS_MIRROR_URL }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Push to configured mirrors
+        run: |
+          set -euo pipefail
+          failures=0
+          push_mirror() {
+            name="$1"
+            url="$2"
+            if [ -z "$url" ]; then
+              echo "Skipping $name: mirror URL secret not configured."
+              return 0
+            fi
+            echo "Mirroring main to $name..."
+            if git push --force "$url" "HEAD:refs/heads/main" --tags; then
+              echo "$name mirror updated."
+            else
+              echo "::error::Failed to mirror to $name."
+              failures=$((failures + 1))
+            fi
+          }
+          push_mirror "GitLab" "${GITLAB_MIRROR_URL}"
+          push_mirror "Bitbucket" "${BITBUCKET_MIRROR_URL}"
+          push_mirror "Codeberg" "${CODEBERG_MIRROR_URL}"
+          push_mirror "Azure DevOps" "${AZURE_DEVOPS_MIRROR_URL}"
+          exit "$failures"

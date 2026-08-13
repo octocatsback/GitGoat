@@ -143,6 +143,37 @@ detectors. **Please keep the repositories private** in order to avoid a
 situation where GitHub blocks the valid secrets when they are exposed
 publicly.
 
+# AI coding environments
+
+This repository is configured to run in every major AI coding environment.
+[`AGENTS.md`](AGENTS.md) is the canonical instruction file; every other
+entry point defers to it, including the proprietary no-reuse terms and the
+security invariants agents must not undo.
+
+| Platform | Configuration |
+| --- | --- |
+| Cursor (Cloud Agents) | `.cursor/environment.json` + `.cursor/Dockerfile` |
+| OpenAI Codex and other `AGENTS.md`-aware agents | `AGENTS.md` |
+| Claude Code | `CLAUDE.md` |
+| GitHub Copilot (chat and code review) | `.github/copilot-instructions.md` |
+| GitHub Copilot coding agent | `.github/workflows/copilot-setup-steps.yml` |
+| Gemini CLI | `GEMINI.md` |
+| GitHub Codespaces / Dev Containers (VS Code, JetBrains) | `.devcontainer/devcontainer.json` |
+
+# Publishing across coding platforms
+
+* **Container image:** every push to `main` builds and publishes the Docker
+  image to GitHub Container Registry (`.github/workflows/docker-image.yml`).
+* **Repository mirrors:** `.github/workflows/mirror.yml` pushes `main` to
+  GitLab, Bitbucket, Codeberg, and Azure DevOps. Each mirror activates when
+  its repository Actions secret (`GITLAB_MIRROR_URL`, `BITBUCKET_MIRROR_URL`,
+  `CODEBERG_MIRROR_URL`, `AZURE_DEVOPS_MIRROR_URL`) is set to a push URL with
+  an embedded access token; unconfigured mirrors are skipped. Create each
+  mirror repository as **private** and empty before enabling its secret.
+
+The license travels with every mirror and image: all copies remain
+proprietary, all rights reserved, no reuse permitted.
+
 # Reporting issues
 This is a private, proprietary build. See [SECURITY.md](SECURITY.md) for how
 to report vulnerabilities. External contributions are not accepted.
