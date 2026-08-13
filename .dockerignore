@@ -23,3 +23,14 @@
 **/secrets.dev.yaml
 **/values.dev.yaml
 README.md
+
+# Not needed inside the runtime image
+.github/
+tests/
+images/
+_config.yml
+_includes/
+CNAME
+SECURITY.md
+local_repos/
+public_repos/
