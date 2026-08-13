@@ -31,7 +31,8 @@ class ConnectionHandlerAuthTests(unittest.TestCase):
         self.config.base_url = 'https://api.github.com'
         self.config_patcher = patch('src.connection.Config', return_value=self.config)
         self.ConfigMock = self.config_patcher.start()
-        self.ConfigMock.generate_auth_header = staticmethod(Config.generate_auth_header)
+        # Plain function reference: staticmethod objects are not callable on Python < 3.10.
+        self.ConfigMock.generate_auth_header = Config.generate_auth_header
         self.addCleanup(self.config_patcher.stop)
 
     def test_instance_pat_does_not_mutate_shared_config_headers(self):
@@ -51,6 +52,15 @@ class ConnectionHandlerAuthTests(unittest.TestCase):
         self.assertEqual(sent_headers['Authorization'], 'Bearer member-token')
         self.assertEqual(handler.headers['Authorization'], 'Bearer org-pat')
         self.assertEqual(self.config.base_headers['Authorization'], 'Bearer org-pat')
+
+    def test_tls_verification_is_not_disabled(self):
+        handler = ConnectionHandler()
+        ok = _response(200, json_body={'ok': True})
+
+        with patch('src.connection.requests.get', return_value=ok) as get:
+            _run(handler.get('/user'))
+
+        self.assertNotIn('verify', get.call_args.kwargs)
 
     def test_expired_token_is_not_retried_as_rate_limit(self):
         handler = ConnectionHandler()

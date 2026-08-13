@@ -1,15 +1,15 @@
 # For more information, please refer to https://aka.ms/vscode-docker-python
-FROM python:3.9-slim-buster
+FROM python:3.9-slim-bookworm
 
-ARG github_token
-ENV github_token=${github_token}
+# The GitHub token must be provided at run time (e.g. `docker run --env github_token=...`).
+# Never pass it as a build arg or bake it into the image: build args and ENV defaults
+# persist in the image history and leak the credential.
 
 ARG config_file="config.yaml"
 ARG org_names=[]
 
 # Install Git Client
-RUN apt-get -y update
-RUN apt-get -y install git
+RUN apt-get -y update && apt-get -y install --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 
 # Keeps Python from generating .pyc files in the container
 ENV PYTHONDONTWRITEBYTECODE=1

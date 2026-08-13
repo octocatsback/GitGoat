@@ -42,32 +42,32 @@ class ConnectionHandler:
         return True
 
     async def get(self, endpoint):
-        resp = requests.get(self.base_url + endpoint, headers=self.headers, verify=False)
+        resp = requests.get(self.base_url + endpoint, headers=self.headers)
         if resp.status_code != 200:
             logging.warning(f'The response code for the GET endpoint {endpoint} is {resp.status_code}. Message: {resp.text}')
             if self._should_retry(resp, 'GET', endpoint):
                 await self.__validate_rate_limit(resp)
-                resp = requests.get(self.base_url + endpoint, headers=self.headers, verify=False)
+                resp = requests.get(self.base_url + endpoint, headers=self.headers)
         try:
             return resp.json()
         except Exception:
             return {}
     
     async def delete(self, endpoint):
-        resp = requests.delete(self.base_url + endpoint, headers=self.headers, verify=False)
+        resp = requests.delete(self.base_url + endpoint, headers=self.headers)
         if resp.status_code != 204:
             logging.debug(f'The response code for the DELETE endpoint {endpoint} is {resp.status_code}. Message: {resp.text}')
             if self._should_retry(resp, 'DELETE', endpoint):
                 await self.__validate_rate_limit(resp)
-                requests.delete(self.base_url + endpoint, headers=self.headers, verify=False)
+                requests.delete(self.base_url + endpoint, headers=self.headers)
     
     async def post(self, endpoint, json_data):
-        resp = requests.post(self.base_url + endpoint, headers=self.headers, json=json_data, verify=False)
+        resp = requests.post(self.base_url + endpoint, headers=self.headers, json=json_data)
         if resp.status_code not in [200, 201, 202]:
             logging.warning(f'The response code for the POST endpoint {endpoint} is {resp.status_code}. Message: {resp.text}')
             if self._should_retry(resp, 'POST', endpoint):
                 await self.__validate_rate_limit(resp)
-                resp = requests.post(self.base_url + endpoint, headers=self.headers, json=json_data, verify=False)
+                resp = requests.post(self.base_url + endpoint, headers=self.headers, json=json_data)
         try:
             return resp.json()
         except Exception:
@@ -88,24 +88,24 @@ class ConnectionHandler:
             return {}
     
     async def put(self, endpoint, json_data):
-        resp = requests.put(self.base_url + endpoint, headers=self.headers, json=json_data, verify=False)
+        resp = requests.put(self.base_url + endpoint, headers=self.headers, json=json_data)
         if resp.status_code not in [200, 201, 204]:
             logging.warning(f'The response code for the PUT endpoint {endpoint} is {resp.status_code}. Message: {resp.text}')
             if self._should_retry(resp, 'PUT', endpoint):
                 await self.__validate_rate_limit(resp)
-                resp = requests.put(self.base_url + endpoint, headers=self.headers, json=json_data, verify=False)
+                resp = requests.put(self.base_url + endpoint, headers=self.headers, json=json_data)
         try:
             return resp.json()
         except Exception:
             return {}
     
     async def patch(self, endpoint, json_data):
-        resp = requests.patch(self.base_url + endpoint, headers=self.headers, json=json_data, verify=False)
+        resp = requests.patch(self.base_url + endpoint, headers=self.headers, json=json_data)
         if resp.status_code not in [200]:
             logging.warning(f'The response code for the PATCH endpoint {endpoint} is {resp.status_code}. Message: {resp.text}')
             if self._should_retry(resp, 'PATCH', endpoint):
                 await self.__validate_rate_limit(resp)
-                resp = requests.put(self.base_url + endpoint, headers=self.headers, json=json_data, verify=False)
+                resp = requests.patch(self.base_url + endpoint, headers=self.headers, json=json_data)
         try:
             return resp.json()
         except Exception:
